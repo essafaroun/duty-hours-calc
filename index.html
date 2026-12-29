@@ -189,6 +189,7 @@
     .shift-H { background:var(--shift-holiday); color:#fff; border-color:var(--shift-holiday); }
     .shift-TB { background:var(--shift-tb); color:#fff; border-color:var(--shift-tb); }
     .cal-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+    .cal-stats-sub { margin-top:8px; }
     .stat-box { background:#0b191e; border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
     .stat-num { font-size:18px; font-weight:900; color:var(--teal-dark); }
     .stat-lbl { font-size:11px; color:var(--muted); font-weight:700; }
@@ -332,6 +333,11 @@
         <div class="picker"><button class="pick-btn active" data-shift="N" onclick="selectBrush('N')" style="border-color:#475569">Night</button><button class="pick-btn" data-shift="D" onclick="selectBrush('D')" style="border-color:#a16207">Day</button><button class="pick-btn" data-shift="OFF" onclick="selectBrush('OFF')" style="border-color:#991b1b">OFF</button><button class="pick-btn" data-shift="H" onclick="selectBrush('H')" style="border-color:#16a34a">Holiday</button><button class="pick-btn" data-shift="TB" onclick="selectBrush('TB')" style="border-color:#0f766e">TB</button></div>
         <div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div><div id="calGrid" class="cal-grid"></div>
         <div class="cal-stats"><div class="stat-box"><div class="stat-num" id="statWorkedHrs">0h</div><div class="stat-lbl">Worked (D/N/H)</div></div><div class="stat-box"><div class="stat-num" id="statHolidayDays">0</div><div class="stat-lbl">Holiday Days</div></div><div class="stat-box"><div class="stat-num" id="statTbDays">0</div><div class="stat-lbl">TB Days</div></div></div>
+        <div class="cal-stats cal-stats-sub">
+          <div class="stat-box"><div class="stat-num" id="statDayShifts">0</div><div class="stat-lbl">Total Day</div></div>
+          <div class="stat-box"><div class="stat-num" id="statNightShifts">0</div><div class="stat-lbl">Total Night</div></div>
+          <div class="stat-box"><div class="stat-num" id="statOffDays">0</div><div class="stat-lbl">Total Off</div></div>
+        </div>
         <div id="holidayNotes" class="holiday-list"></div>
         <div class="actions"><button class="btn btn-teal btn-full" type="button" onclick="syncCalendarToCalc()">Send Worked Hours to Calculator</button><button class="btn btn-ghost btn-full" type="button" onclick="clearCurrentMonth()">Clear Current Month</button></div>
       </div>
@@ -648,7 +654,7 @@
       const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
       const data=loadMonthData(calYear,calMonth);
       for(let i=0;i<firstDay;i++){const empty=document.createElement("div");empty.className="day-cell empty";grid.appendChild(empty)}
-      let workedHrs=0,holidayDays=0,tbDays=0;
+      let workedHrs=0,holidayDays=0,tbDays=0,dayShifts=0,nightShifts=0,offDays=0;
       const notes=[];
       for(let d=1;d<=daysInMonth;d++){
         const iso=`${calYear}-${String(calMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
@@ -659,6 +665,9 @@
         cell.innerHTML=`${officialName?'<span class="star" title="'+officialName+'">★</span>':""}<span class="day-num">${d}</span><span class="day-shift">${shift}</span>`;
         if(officialName)notes.push(`• ${iso}: ${officialName}`);
         if(shift==="D"||shift==="N"||shift==="H")workedHrs+=12;
+        if(shift==="D")dayShifts++;
+        if(shift==="N")nightShifts++;
+        if(shift==="OFF")offDays++;
         if(shift==="H")holidayDays++;
         if(shift==="TB")tbDays++;
         cell.onclick=()=>{const cur=loadMonthData(calYear,calMonth);if(cur[d]===brush)delete cur[d];else cur[d]=brush;saveMonthData(calYear,calMonth,cur);renderCalendar()};
@@ -667,6 +676,9 @@
       document.getElementById("statWorkedHrs").textContent=`${workedHrs}h`;
       document.getElementById("statHolidayDays").textContent=String(holidayDays);
       document.getElementById("statTbDays").textContent=String(tbDays);
+      document.getElementById("statDayShifts").textContent=String(dayShifts);
+      document.getElementById("statNightShifts").textContent=String(nightShifts);
+      document.getElementById("statOffDays").textContent=String(offDays);
       document.getElementById("holidayNotes").innerHTML=notes.length?`<strong>Official Holidays:</strong><br>${notes.join("<br>")}`:"No official annual holidays listed for this month.";
     }
 
