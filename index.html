@@ -622,7 +622,7 @@
 
     function syncCalendarToCalc(){const data=loadMonthData(calYear,calMonth);let workedHrs=0,holidayDays=0;Object.values(data).forEach(s=>{if(s==="D"||s==="N"||s==="H")workedHrs+=12;if(s==="H")holidayDays++});extraManual=false;document.getElementById("extraModePill").textContent="Auto-calculated";document.getElementById("monthSelect").value=MONTHS[calMonth];document.getElementById("yearSelect").value=String(calYear);document.getElementById("workedHrs").value=`${workedHrs} hours`;if(holidayDays>0){document.getElementById("holidaySelect").value="Other Holiday";document.getElementById("holidayWorkedDays").value=String(holidayDays);document.getElementById("holidayTotalDays").value=String(holidayDays);toggleOtherHoliday()}calculate();switchTab("calc");showToast("Synced to Calculator")}
     function clearCurrentMonth(){saveMonthData(calYear,calMonth,{});renderCalendar();showToast("Month cleared")}
-    if("serviceWorker" in navigator&&location.protocol==="https:"){const swCode=`const CACHE="duty-calc-inline-dark-v8";self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(["./"])));self.skipWaiting()});self.addEventListener("fetch",e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))})`;const blob=new Blob([swCode],{type:"application/javascript"});navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{})}
+    if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("./sw.js").catch(()=>{})}
 
     populateYears();
     loadSavedSalary();
