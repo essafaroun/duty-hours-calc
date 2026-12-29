@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Duty Hours Calculator</title>
+  <meta name="theme-color" content="#071316" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Duty Calc" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg-top:#071316;
+      --bg-mid:#0b1a1f;
+      --bg-bot:#08141c;
+      --card:rgba(16,32,38,.92);
+      --ink:#e6f1f3;
+      --muted:#94aeb5;
+      --line:#1e3a42;
+      --teal:#14b8a6;
+      --teal-dark:#5eead4;
+      --teal-soft:rgba(20,184,166,.16);
+      --blue:#0284c7;
+      --shift-night:#050708;
+      --shift-day:#a16207;
+      --shift-off:#991b1b;
+      --shift-holiday:#16a34a;
+      --shift-tb:#0f766e;
+      --radius:18px;
+      --shadow:0 14px 32px rgba(0,0,0,.38);
+    }
+    *, *::before, *::after { box-sizing:border-box; }
+    html,body {
+      margin:0;
+      padding:0;
+      min-height:100%;
+      color:var(--ink);
+      color-scheme:dark;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      -webkit-font-smoothing:antialiased;
+      background-color:var(--bg-mid);
+      background-image:
+        radial-gradient(circle at 14% 8%, rgba(20,184,166,.16) 0%, transparent 42%),
+        radial-gradient(circle at 86% 18%, rgba(2,132,199,.14) 0%, transparent 45%),
+        radial-gradient(circle at 50% 96%, rgba(15,118,110,.16) 0%, transparent 52%),
+        linear-gradient(165deg,var(--bg-top) 0%,var(--bg-mid) 52%,var(--bg-bot) 100%),
+        repeating-linear-gradient(0deg,rgba(94,234,212,.035) 0 1px,transparent 1px 28px),
+        repeating-linear-gradient(90deg,rgba(94,234,212,.035) 0 1px,transparent 1px 28px);
+      background-attachment:fixed;
+    }
+    .app { max-width:540px; margin:0 auto; padding:16px 14px 52px; }
+    .hero {
+      background:linear-gradient(135deg,#0f766e 0%,#115e59 52%,#075985 100%);
+      color:#f0fdfa;
+      border-radius:22px;
+      padding:20px;
+      box-shadow:0 16px 32px rgba(0,0,0,.42);
+      border:1px solid rgba(94,234,212,.25);
+      display:flex;
+      align-items:center;
+      gap:14px;
+      position:relative;
+      overflow:hidden;
+    }
+    .hero::after {
+      content:"+";
+      position:absolute;
+      right:14px;
+      bottom:-22px;
+      font-size:96px;
+      font-weight:800;
+      opacity:.12;
+      pointer-events:none;
+    }
+    .hero-badge { width:54px; height:54px; border-radius:16px; background:rgba(255,255,255,.14); display:grid; place-items:center; flex-shrink:0; border:1px solid rgba(255,255,255,.24); }
+    .hero h1 { margin:0; font-size:22px; font-weight:800; letter-spacing:-.02em; }
+    .hero p { margin:4px 0 0; font-size:13px; opacity:.92; font-weight:500; }
+    .tabs {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+      background:rgba(13,26,31,.92);
+      backdrop-filter:blur(8px);
+      padding:5px;
+      border-radius:16px;
+      margin:14px 0;
+      border:1px solid var(--line);
+    }
+    .tab-btn { border:0; background:transparent; color:var(--muted); font-weight:700; font-size:14px; padding:11px 12px; border-radius:12px; cursor:pointer; transition:.15s ease; }
+    .tab-btn.active { background:#18333b; color:var(--teal-dark); box-shadow:0 4px 12px rgba(0,0,0,.3); }
+    .card {
+      background:var(--card);
+      backdrop-filter:blur(10px);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      padding:16px;
+      margin-bottom:12px;
+      box-shadow:var(--shadow);
+    }
+    .step-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .step-title { display:flex; align-items:center; gap:9px; font-weight:700; font-size:15px; }
+    .step-num { width:26px; height:26px; border-radius:999px; background:var(--teal-soft); color:var(--teal-dark); display:grid; place-items:center; font-size:12px; font-weight:800; flex-shrink:0; border:1px solid rgba(94,234,212,.25); }
+    .pill { font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; background:var(--teal-soft); color:var(--teal-dark); white-space:nowrap; border:1px solid rgba(94,234,212,.25); }
+    select,input[type="text"],input[type="number"] {
+      width:100%;
+      border:1.5px solid #254650;
+      border-radius:13px;
+      padding:12px 13px;
+      font-size:15px;
+      color:var(--ink);
+      background:#0c1c22;
+      outline:none;
+    }
+    input[readonly] {
+      background:#102b32;
+      color:var(--teal-dark);
+      font-weight:800;
+      border-color:#2d6a6b;
+      cursor:not-allowed;
+    }
+    select:focus,input:not([readonly]):focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(20,184,166,.2); }
+    .hint { font-size:12px; color:var(--muted); margin-top:7px; line-height:1.45; }
+    .extra-box { margin-top:10px; display:none; }
+    .extra-box.show { display:block; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .grid-2.tight { margin-top:0; }
+    .field-lbl { display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px; }
+    .choice-btn { border:1.5px solid #254650; background:#0c1c22; border-radius:14px; padding:12px; text-align:left; cursor:pointer; transition:.15s ease; }
+    .choice-btn.active { border-color:var(--teal); background:rgba(20,184,166,.16); }
+    .choice-title { font-weight:800; font-size:14px; color:var(--ink); }
+    .choice-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+    .pay-box {
+      margin-top:12px;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid #1d4e66;
+      background:rgba(2,132,199,.12);
+      display:none;
+    }
+    .pay-box.show { display:block; }
+    .pay-box.disabled-note {
+      border-color:var(--line);
+      background:rgba(11,25,30,.75);
+      display:block;
+    }
+    .formula-line {
+      margin-top:7px;
+      font-size:12px;
+      color:var(--teal-dark);
+      font-weight:700;
+    }
+    .result-card { border:1.5px solid #2b6f6d; background:linear-gradient(180deg,rgba(19,49,54,.95) 0%,rgba(14,29,35,.97) 48%); }
+    .kpi-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+    .kpi { border-radius:16px; padding:14px; color:#fff; border:1px solid rgba(255,255,255,.12); }
+    .kpi.tb { background:linear-gradient(135deg,#0f766e,#115e59); }
+    .kpi.ot { background:linear-gradient(135deg,#0369a1,#075985); }
+    .kpi-label { font-size:11px; font-weight:700; opacity:.92; text-transform:uppercase; }
+    .kpi-val { font-size:26px; font-weight:900; margin-top:4px; }
+    .kpi-sub { font-size:12px; opacity:.92; margin-top:2px; }
+    .breakdown { background:#0b191e; border:1px solid var(--line); border-radius:14px; padding:12px; font-size:13px; }
+    .row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed #1d363e; }
+    .row:last-child { border-bottom:0; }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+    .btn { border:0; border-radius:13px; padding:12px 14px; font-weight:700; font-size:13px; cursor:pointer; }
+    .btn-primary { background:#e6f1f3; color:#071316; }
+    .btn-teal { background:#0f766e; color:#f0fdfa; }
+    .btn-ghost { background:#1a333b; color:var(--ink); border:1px solid #2b4e59; }
+    .btn-full { grid-column:1/-1; }
+    .cal-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+    .cal-title { font-size:17px; font-weight:800; }
+    .legend { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .leg-item { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; padding:5px 9px; border-radius:999px; border:1px solid var(--line); background:#0c1c22; color:var(--ink); }
+    .dot { width:10px; height:10px; border-radius:3px; display:inline-block; }
+    .picker { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:12px; }
+    .pick-btn { border:1.5px solid var(--line); background:#0c1c22; color:var(--ink); border-radius:10px; padding:8px 4px; font-size:12px; font-weight:800; cursor:pointer; }
+    .pick-btn.active { outline:2px solid var(--teal-dark); }
+    .cal-weekdays,.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+    .cal-weekdays div { text-align:center; font-size:11px; font-weight:700; color:var(--muted); padding-bottom:4px; }
+    .day-cell { aspect-ratio:1/1.12; border-radius:11px; border:1px solid var(--line); background:#0c1c22; color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; position:relative; padding:2px; user-select:none; }
+    .day-cell.empty { background:transparent; border-color:transparent; cursor:default; }
+    .day-num { font-size:12px; font-weight:800; }
+    .day-shift { font-size:10px; font-weight:800; margin-top:1px; }
+    .star { position:absolute; top:2px; right:4px; font-size:9px; color:#fde047; }
+    .shift-N { background:var(--shift-night); color:#fff; border-color:#334155; }
+    .shift-D { background:var(--shift-day); color:#fff; border-color:var(--shift-day); }
+    .shift-OFF { background:var(--shift-off); color:#fff; border-color:var(--shift-off); }
+    .shift-H { background:var(--shift-holiday); color:#fff; border-color:var(--shift-holiday); }
+    .shift-TB { background:var(--shift-tb); color:#fff; border-color:var(--shift-tb); }
+    .cal-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+    .stat-box { background:#0b191e; border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+    .stat-num { font-size:18px; font-weight:900; color:var(--teal-dark); }
+    .stat-lbl { font-size:11px; color:var(--muted); font-weight:700; }
+    .holiday-list { margin-top:10px; font-size:12px; color:var(--muted); }
+    .site-footer {
+      margin-top:26px;
+      padding-top:16px;
+      border-top:1px solid rgba(94,234,212,.18);
+      text-align:center;
+      line-height:1.55;
+    }
+    .footer-name {
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:.14em;
+      color:var(--ink);
+    }
+    .footer-role {
+      font-size:11px;
+      font-weight:500;
+      color:var(--muted);
+      margin-top:2px;
+    }
+    .footer-year {
+      font-size:10px;
+      color:rgba(148,174,181,.72);
+      margin-top:4px;
+    }
+    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(80px); background:#e6f1f3; color:#071316; padding:10px 16px; border-radius:999px; font-size:13px; font-weight:700; opacity:0; transition:.25s ease; z-index:99; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="hero-badge" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12h4l2-6 4 12 2-6h6" /></svg></div>
+      <div><h1>Duty Hours Calculator</h1><p>TB and OT compensation</p></div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button id="tabCalc" class="tab-btn active" type="button" onclick="switchTab('calc')">Calculator</button>
+      <button id="tabCal" class="tab-btn" type="button" onclick="switchTab('cal')">Duty Calendar</button>
+    </nav>
+
+    <section id="viewCalc">
+      <div class="card">
+        <div class="step-head"><div class="step-title"><span class="step-num">1</span> Month of:</div></div>
+        <div class="grid-2 tight">
+          <div>
+            <label class="field-lbl" for="monthSelect">Month</label>
+            <select id="monthSelect" onchange="onPeriodChange()">
+              <option value="January">January</option><option value="February">February</option><option value="March">March</option>
+              <option value="April">April</option><option value="May">May</option><option value="June">June</option>
+              <option value="July">July</option><option value="August">August</option><option value="September">September</option>
+              <option value="October">October</option><option value="November">November</option><option value="December">December</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-lbl" for="yearSelect">Year</label>
+            <select id="yearSelect" onchange="onPeriodChange()"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="step-head"><div class="step-title"><span class="step-num">2</span> Any Holiday?</div></div>
+        <select id="holidaySelect" onchange="toggleOtherHoliday(); calculate();">
+          <option value="None">None</option><option value="Founding Day">Founding Day</option><option value="Eid al-Fitr">Eid al-Fitr</option>
+          <option value="Eid al-Adha">Eid al-Adha</option><option value="National Day">National Day</option><option value="Other Holiday">Other Holiday</option>
+        </select>
+        <div id="otherHolidayBox" class="extra-box"><input id="otherHolidayText" type="text" placeholder="Specify the holiday name (e.g., Special Leave Day)" oninput="calculate()" /></div>
+        <div id="holidayDaysBox" class="extra-box">
+          <div class="grid-2">
+            <div><label class="hint" for="holidayWorkedDays">Holiday days worked</label><input id="holidayWorkedDays" type="number" min="0" max="31" value="0" oninput="calculate()" /></div>
+            <div><label class="hint" for="holidayTotalDays">Total holiday days</label><input id="holidayTotalDays" type="number" min="0" max="31" value="0" oninput="calculate()" /></div>
+          </div>
+          <div class="hint">Official holiday rule: each worked holiday day is automatically counted as <strong>18 hrs TB</strong> (1.5 comp-off days).</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="step-head"><div class="step-title"><span class="step-num">3</span> REQUIRED hrs:</div><span class="pill">Labor Office Rule • Locked</span></div>
+        <input id="requiredHrs" type="text" value="208 hrs" readonly aria-readonly="true" />
+        <div id="reqFormulaHint" class="hint">Auto-calculated from selected month days and Fridays.</div>
+      </div>
+
+      <div class="card"><div class="step-head"><div class="step-title"><span class="step-num">4</span> WORKED hrs:</div></div><input id="workedHrs" type="text" value="216 hours" oninput="calculate()" /></div>
+      <div class="card"><div class="step-head"><div class="step-title"><span class="step-num">5</span> EXTRA hrs.:</div><span class="pill" id="extraModePill">Auto-calculated</span></div><input id="extraHrs" type="text" value="8 hrs" oninput="onExtraManualInput()" /><div class="hint">Standard shift = 12 hrs. Overtime multiplier = 1.5×.</div></div>
+
+      <div class="card">
+        <div class="step-head"><div class="step-title"><span class="step-num">6</span> Institution Compensation Decision</div></div>
+        <div id="compPrompt" class="hint" style="margin-top:0;margin-bottom:10px;font-weight:600;color:var(--ink)">For the 8 extra hours, how has your institution decided to compensate them — to be paid or as TB?</div>
+        <div class="grid-2">
+          <button id="btnPaid" class="choice-btn" type="button" onclick="setComp('PAID')"><div class="choice-title">To be Paid</div><div class="choice-sub">Overtime payroll compensation</div></button>
+          <button id="btnTB" class="choice-btn active" type="button" onclick="setComp('TB')"><div class="choice-title">To be TB</div><div class="choice-sub">Compensated as Time Back</div></button>
+        </div>
+
+        <div id="paidCalculatorBox" class="pay-box">
+          <label class="field-lbl" for="basicSalaryInput">Basic Salary (SAR / Month)</label>
+          <input id="basicSalaryInput" type="number" min="0" step="50" placeholder="e.g. 8000" oninput="onBasicSalaryChange()" />
+          <div id="otFormulaPreview" class="formula-line">(Basic Salary ÷ 240) × 1.5 = 0.00 SAR/hr</div>
+        </div>
+
+        <div id="tbDisabledNote" class="pay-box disabled-note">
+          <div class="hint" style="margin-top:0">Overtime payout calculation is active only when <strong>To be Paid</strong> is selected.</div>
+        </div>
+      </div>
+
+      <div id="reportCapture" class="card result-card">
+        <div class="step-head"><div class="step-title">Result: <span id="resMonth" style="color:var(--teal-dark)">December 2026</span></div><span class="pill">12h Shift • 1.5× OT</span></div>
+        <div class="kpi-grid">
+          <div class="kpi tb"><div class="kpi-label">Total TB (Time Back)</div><div class="kpi-val" id="resTbHrs">12 hrs</div><div class="kpi-sub" id="resTbDays">1.00 day off</div></div>
+          <div class="kpi ot"><div class="kpi-label">Total Paid OT</div><div class="kpi-val" id="resPaidHrs">0 hrs</div><div class="kpi-sub" id="resPaidMoney">0.00 SAR</div></div>
+        </div>
+        <div class="breakdown">
+          <div class="row"><span>Period (Month &amp; Year)</span><strong id="resPeriod">December 2026</strong></div>
+          <div class="row"><span>Holiday status</span><strong id="resHoliday">None</strong></div>
+          <div class="row"><span>Required hours (Labor rule)</span><strong id="resReq">208 hrs</strong></div>
+          <div class="row"><span>Raw extra hours</span><strong id="resRawExtra">8 hrs</strong></div>
+          <div class="row"><span>Weighted extra hours (× 1.5)</span><strong id="resWeightedExtra">12 hrs</strong></div>
+          <div class="row"><span>Extra days (12h shift basis)</span><strong id="resExtraDays">1.00 day</strong></div>
+          <div class="row"><span>Holiday TB (worked × 18h)</span><strong id="resHolidayTb">0 hrs (0.00 d)</strong></div>
+          <div class="row"><span>Institution decision</span><strong id="resDecision">To be TB</strong></div>
+          <div class="row"><span>Basic salary used</span><strong id="resBasicSalary">N/A (TB mode)</strong></div>
+          <div class="row"><span>OT hourly rate (÷240 × 1.5)</span><strong id="resOtRate">0.00 SAR/hr</strong></div>
+          <div class="row"><span>Estimated OT payout</span><strong id="resOtPayout">0.00 SAR (TB mode)</strong></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" onclick="copyReport()">Copy Summary</button>
+          <button class="btn btn-teal" type="button" onclick="downloadReportPng()">Download Report (PNG)</button>
+          <button class="btn btn-ghost btn-full" type="button" onclick="resetCalc()">Reset Calculator</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewCal" class="hidden">
+      <div class="card">
+        <div class="cal-top"><button class="btn btn-ghost" type="button" onclick="changeMonth(-1)">‹ Prev</button><div class="cal-title" id="calTitle">December 2026</div><button class="btn btn-ghost" type="button" onclick="changeMonth(1)">Next ›</button></div>
+        <div class="legend"><span class="leg-item"><i class="dot" style="background:#050708"></i> Night (N)</span><span class="leg-item"><i class="dot" style="background:#a16207"></i> Day (D)</span><span class="leg-item"><i class="dot" style="background:#991b1b"></i> OFF</span><span class="leg-item"><i class="dot" style="background:#16a34a"></i> Holiday (H)</span><span class="leg-item"><i class="dot" style="background:#0f766e"></i> TB</span></div>
+        <div class="picker"><button class="pick-btn active" data-shift="N" onclick="selectBrush('N')" style="border-color:#475569">Night</button><button class="pick-btn" data-shift="D" onclick="selectBrush('D')" style="border-color:#a16207">Day</button><button class="pick-btn" data-shift="OFF" onclick="selectBrush('OFF')" style="border-color:#991b1b">OFF</button><button class="pick-btn" data-shift="H" onclick="selectBrush('H')" style="border-color:#16a34a">Holiday</button><button class="pick-btn" data-shift="TB" onclick="selectBrush('TB')" style="border-color:#0f766e">TB</button></div>
+        <div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div><div id="calGrid" class="cal-grid"></div>
+        <div class="cal-stats"><div class="stat-box"><div class="stat-num" id="statWorkedHrs">0h</div><div class="stat-lbl">Worked (D/N/H)</div></div><div class="stat-box"><div class="stat-num" id="statHolidayDays">0</div><div class="stat-lbl">Holiday Days</div></div><div class="stat-box"><div class="stat-num" id="statTbDays">0</div><div class="stat-lbl">TB Days</div></div></div>
+        <div id="holidayNotes" class="holiday-list"></div>
+        <div class="actions"><button class="btn btn-teal btn-full" type="button" onclick="syncCalendarToCalc()">Send Worked Hours to Calculator</button><button class="btn btn-ghost btn-full" type="button" onclick="clearCurrentMonth()">Clear Current Month</button></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="footer-name">ESSA FAROUN</div>
+      <div class="footer-role">RN, BSN, ICU, Clinical Nursing</div>
+      <div class="footer-year">© <span id="copyYear">2026</span> All Rights Reserved</div>
+    </footer>
+  </div>
+  <div id="toast" class="toast">Done</div>
+
+  <script>
+    const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const SALARY_STORAGE_KEY="duty_calc_basic_salary";
+    const COPYRIGHT_NAME="ESSA FAROUN";
+    const COPYRIGHT_ROLE="RN, BSN, ICU, Clinical Nursing";
+
+    const ANNUAL_HOLIDAYS_BY_YEAR = {
+      2025: {
+        "2025-02-22": "Founding Day",
+        "2025-03-30": "Eid al-Fitr",
+        "2025-03-31": "Eid al-Fitr",
+        "2025-04-01": "Eid al-Fitr",
+        "2025-04-02": "Eid al-Fitr",
+        "2025-06-05": "Eid al-Adha (Arafat)",
+        "2025-06-06": "Eid al-Adha",
+        "2025-06-07": "Eid al-Adha",
+        "2025-06-08": "Eid al-Adha",
+        "2025-09-23": "National Day"
+      },
+      2026: {
+        "2026-02-22": "Founding Day",
+        "2026-03-20": "Eid al-Fitr",
+        "2026-03-21": "Eid al-Fitr",
+        "2026-03-22": "Eid al-Fitr",
+        "2026-03-23": "Eid al-Fitr",
+        "2026-05-26": "Eid al-Adha (Arafat)",
+        "2026-05-27": "Eid al-Adha",
+        "2026-05-28": "Eid al-Adha",
+        "2026-05-29": "Eid al-Adha",
+        "2026-09-23": "National Day"
+      },
+      2027: {
+        "2027-02-22": "Founding Day",
+        "2027-03-09": "Eid al-Fitr",
+        "2027-03-10": "Eid al-Fitr",
+        "2027-03-11": "Eid al-Fitr",
+        "2027-03-12": "Eid al-Fitr",
+        "2027-05-15": "Eid al-Adha (Arafat)",
+        "2027-05-16": "Eid al-Adha",
+        "2027-05-17": "Eid al-Adha",
+        "2027-05-18": "Eid al-Adha",
+        "2027-09-23": "National Day"
+      },
+      2028: {
+        "2028-02-22": "Founding Day",
+        "2028-02-26": "Eid al-Fitr (est.)",
+        "2028-02-27": "Eid al-Fitr (est.)",
+        "2028-02-28": "Eid al-Fitr (est.)",
+        "2028-02-29": "Eid al-Fitr (est.)",
+        "2028-05-04": "Eid al-Adha Arafat (est.)",
+        "2028-05-05": "Eid al-Adha (est.)",
+        "2028-05-06": "Eid al-Adha (est.)",
+        "2028-05-07": "Eid al-Adha (est.)",
+        "2028-09-23": "National Day"
+      },
+      2029: {
+        "2029-02-14": "Eid al-Fitr (est.)",
+        "2029-02-15": "Eid al-Fitr (est.)",
+        "2029-02-16": "Eid al-Fitr (est.)",
+        "2029-02-17": "Eid al-Fitr (est.)",
+        "2029-02-22": "Founding Day",
+        "2029-04-23": "Eid al-Adha Arafat (est.)",
+        "2029-04-24": "Eid al-Adha (est.)",
+        "2029-04-25": "Eid al-Adha (est.)",
+        "2029-04-26": "Eid al-Adha (est.)",
+        "2029-09-23": "National Day"
+      },
+      2030: {
+        "2030-02-03": "Eid al-Fitr (est.)",
+        "2030-02-04": "Eid al-Fitr (est.)",
+        "2030-02-05": "Eid al-Fitr (est.)",
+        "2030-02-06": "Eid al-Fitr (est.)",
+        "2030-02-22": "Founding Day",
+        "2030-04-13": "Eid al-Adha Arafat (est.)",
+        "2030-04-14": "Eid al-Adha (est.)",
+        "2030-04-15": "Eid al-Adha (est.)",
+        "2030-04-16": "Eid al-Adha (est.)",
+        "2030-09-23": "National Day"
+      }
+    };
+
+    function getOfficialHoliday(year, monthIndex, day) {
+      const iso = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const yearMap = ANNUAL_HOLIDAYS_BY_YEAR[year];
+      if (yearMap && yearMap[iso]) return yearMap[iso];
+      const mmdd = `${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      if (mmdd === "02-22") return "Founding Day";
+      if (mmdd === "09-23") return "National Day";
+      return "";
+    }
+
+    const now=new Date(); let calYear=now.getFullYear(),calMonth=now.getMonth(),brush="N",compMode="TB",extraManual=false,lastReport="";
+
+    function populateYears(){
+      const sel=document.getElementById("yearSelect");
+      sel.innerHTML="";
+      const startYear=Math.min(2020,now.getFullYear()-2);
+      const endYear=Math.max(2035,now.getFullYear()+5);
+      for(let y=startYear;y<=endYear;y++){
+        const opt=document.createElement("option");
+        opt.value=String(y);
+        opt.textContent=String(y);
+        sel.appendChild(opt);
+      }
+      sel.value=String(calYear);
+      document.getElementById("copyYear").textContent=String(now.getFullYear());
+    }
+
+    function loadSavedSalary(){
+      try{
+        const saved=localStorage.getItem(SALARY_STORAGE_KEY);
+        if(saved!==null)document.getElementById("basicSalaryInput").value=saved;
+      }catch(_){}
+    }
+
+    function onBasicSalaryChange(){
+      try{
+        localStorage.setItem(SALARY_STORAGE_KEY,document.getElementById("basicSalaryInput").value);
+      }catch(_){}
+      calculate();
+    }
+
+    function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2000)}
+    function parseNum(str){const m=String(str||"").match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0}
+
+    function computeLaborRequiredHours(monthIndex,year){
+      const daysInMonth=new Date(year,monthIndex+1,0).getDate();
+      if(daysInMonth===28)return{hours:192,daysInMonth,fridays:0,rule:"28-day month rule: 192 hrs fixed"};
+      let fridays=0;
+      for(let d=1;d<=daysInMonth;d++){if(new Date(year,monthIndex,d).getDay()===5)fridays++}
+      const hours=(daysInMonth-fridays)*8;
+      return{hours,daysInMonth,fridays,rule:`${year}: (${daysInMonth} days - ${fridays} Fridays) × 8 = ${hours} hrs`};
+    }
+
+    function onPeriodChange(){
+      const idx=MONTHS.indexOf(document.getElementById("monthSelect").value);
+      const yr=parseInt(document.getElementById("yearSelect").value,10);
+      if(idx>=0)calMonth=idx;
+      if(!Number.isNaN(yr))calYear=yr;
+      extraManual=false;
+      document.getElementById("extraModePill").textContent="Auto-calculated";
+      renderCalendar();
+      calculate();
+    }
+
+    function switchTab(tab){const isCalc=tab==="calc";document.getElementById("viewCalc").classList.toggle("hidden",!isCalc);document.getElementById("viewCal").classList.toggle("hidden",isCalc);document.getElementById("tabCalc").classList.toggle("active",isCalc);document.getElementById("tabCal").classList.toggle("active",!isCalc);if(!isCalc)renderCalendar()}
+    function toggleOtherHoliday(){const val=document.getElementById("holidaySelect").value;document.getElementById("otherHolidayBox").classList.toggle("show",val==="Other Holiday");document.getElementById("holidayDaysBox").classList.toggle("show",val!=="None")}
+    function onExtraManualInput(){extraManual=true;document.getElementById("extraModePill").textContent="Manual";calculate()}
+
+    function updateCompPanels(){
+      const isPaid=compMode==="PAID";
+      document.getElementById("paidCalculatorBox").classList.toggle("show",isPaid);
+      document.getElementById("tbDisabledNote").classList.toggle("hidden",isPaid);
+    }
+
+    function setComp(mode){
+      compMode=mode;
+      document.getElementById("btnPaid").classList.toggle("active",mode==="PAID");
+      document.getElementById("btnTB").classList.toggle("active",mode==="TB");
+      updateCompPanels();
+      calculate();
+    }
+
+    function calculate(){
+      const month=document.getElementById("monthSelect").value;
+      const monthIdx=Math.max(0,MONTHS.indexOf(month));
+      const period=`${month} ${calYear}`;
+      const labor=computeLaborRequiredHours(monthIdx,calYear);
+      document.getElementById("requiredHrs").value=`${labor.hours} hrs`;
+      document.getElementById("reqFormulaHint").textContent=labor.rule;
+      const holSel=document.getElementById("holidaySelect").value,holOther=document.getElementById("otherHolidayText").value.trim(),holLabel=holSel==="Other Holiday"?(holOther||"Other Holiday"):holSel;
+      const req=labor.hours,wrk=parseNum(document.getElementById("workedHrs").value),extraInput=document.getElementById("extraHrs");
+      let rawExtra=parseNum(extraInput.value);
+      if(!extraManual){rawExtra=Math.max(0,wrk-req);extraInput.value=`${rawExtra} hrs`}
+      const holWorked=holSel==="None"?0:Math.max(0,parseNum(document.getElementById("holidayWorkedDays").value)),holTotal=holSel==="None"?0:Math.max(0,parseNum(document.getElementById("holidayTotalDays").value));
+      const holidayTbHrs=holWorked*18,weightedExtraHrs=rawExtra*1.5,extraDays=weightedExtraHrs/12,totalTbHrs=holidayTbHrs+(compMode==="TB"?weightedExtraHrs:0),totalPaidHrs=compMode==="PAID"?weightedExtraHrs:0;
+
+      const isPaid=compMode==="PAID";
+      const basicSalary=Math.max(0,parseNum(document.getElementById("basicSalaryInput").value));
+      const otRate=isPaid?(basicSalary/240)*1.5:0;
+      const otPayout=isPaid?rawExtra*otRate:0;
+
+      document.getElementById("otFormulaPreview").textContent=`(${basicSalary.toFixed(0)} ÷ 240) × 1.5 = ${otRate.toFixed(2)} SAR/hr`;
+      document.getElementById("compPrompt").textContent=`For the ${rawExtra} extra hours, how has your institution decided to compensate them — to be paid or as TB?`;
+      document.getElementById("resMonth").textContent=period;
+      document.getElementById("resPeriod").textContent=period;
+      document.getElementById("resReq").textContent=`${req} hrs`;
+      document.getElementById("resHoliday").textContent=holSel==="None"?"None":`${holLabel} (${holWorked}/${holTotal} d)`;
+      document.getElementById("resRawExtra").textContent=`${rawExtra} hrs`;
+      document.getElementById("resWeightedExtra").textContent=`${weightedExtraHrs.toFixed(1)} hrs`;
+      document.getElementById("resExtraDays").textContent=`${extraDays.toFixed(2)} days`;
+      document.getElementById("resHolidayTb").textContent=`${holidayTbHrs} hrs (${(holidayTbHrs/12).toFixed(2)} d)`;
+      document.getElementById("resDecision").textContent=isPaid?"To be Paid":"To be TB";
+      document.getElementById("resBasicSalary").textContent=isPaid?`${basicSalary.toFixed(2)} SAR`:"N/A (TB mode)";
+      document.getElementById("resOtRate").textContent=isPaid?`${otRate.toFixed(2)} SAR/hr`:"0.00 SAR/hr";
+      document.getElementById("resOtPayout").textContent=isPaid?`${otPayout.toFixed(2)} SAR`:"0.00 SAR (TB mode)";
+
+      document.getElementById("resTbHrs").textContent=`${totalTbHrs.toFixed(1)} hrs`;
+      document.getElementById("resTbDays").textContent=`${(totalTbHrs/12).toFixed(2)} days off`;
+      document.getElementById("resPaidHrs").textContent=`${totalPaidHrs.toFixed(1)} hrs`;
+      document.getElementById("resPaidMoney").textContent=isPaid?`${otPayout.toFixed(2)} SAR`:"0.00 SAR";
+
+      const payoutLine=isPaid
+        ?`Basic: ${basicSalary.toFixed(2)} SAR | Rate: ${otRate.toFixed(2)} SAR/hr | Payout: ${otPayout.toFixed(2)} SAR`
+        :"Overtime Payout: N/A (TB mode)";
+
+      lastReport=[
+        `Duty Hours Report - ${period}`,
+        `Holiday: ${document.getElementById("resHoliday").textContent}`,
+        `Required: ${req} hrs | Worked: ${wrk} hrs | Extra: ${rawExtra} hrs`,
+        `Weighted Extra (1.5x): ${weightedExtraHrs.toFixed(1)} hrs (${extraDays.toFixed(2)} days)`,
+        `Holiday TB (18h/day): ${holidayTbHrs} hrs`,
+        `Institution Decision: ${isPaid?"To be Paid":"To be TB"}`,
+        `Total TB: ${totalTbHrs.toFixed(1)} hrs | Total Paid OT: ${totalPaidHrs.toFixed(1)} hrs`,
+        payoutLine,
+        `${COPYRIGHT_NAME} — ${COPYRIGHT_ROLE} © ${now.getFullYear()} All Rights Reserved`
+      ].join("\n");
+    }
+
+    function copyReport(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastReport).then(()=>showToast("Summary copied")).catch(()=>{})}else showToast("Ready to copy")}
+    function downloadReportPng(){
+      const month=document.getElementById("monthSelect").value;
+      const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1460;const ctx=canvas.getContext("2d");
+      ctx.fillStyle="#0b1a1f";ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle="#0f766e";ctx.fillRect(60,60,960,180);
+      ctx.fillStyle="#f0fdfa";ctx.font="bold 46px sans-serif";ctx.fillText("Duty Hours Calculator",100,140);
+      ctx.font="28px sans-serif";ctx.fillText(`TB and OT compensation • ${month} ${calYear}`,100,195);
+      ctx.fillStyle="#102026";ctx.fillRect(60,280,960,1010);
+      const lines=lastReport.split("\n");ctx.fillStyle="#e6f1f3";ctx.font="bold 28px sans-serif";
+      let y=360;for(const line of lines){ctx.fillText(line,100,y);y+=88}
+      ctx.fillStyle="#94aeb5";ctx.font="24px sans-serif";
+      ctx.fillText(`${COPYRIGHT_NAME} • ${COPYRIGHT_ROLE} © ${now.getFullYear()} All Rights Reserved`,100,1365);
+      const link=document.createElement("a");
+      link.download=`Duty_Report_${month}_${calYear}.png`;
+      link.href=canvas.toDataURL("image/png");link.click();
+      showToast("PNG report downloaded");
+    }
+
+    function resetCalc(){extraManual=false;calYear=now.getFullYear();calMonth=now.getMonth();document.getElementById("extraModePill").textContent="Auto-calculated";document.getElementById("monthSelect").value=MONTHS[now.getMonth()];document.getElementById("yearSelect").value=String(now.getFullYear());document.getElementById("holidaySelect").value="None";document.getElementById("otherHolidayText").value="";document.getElementById("holidayWorkedDays").value="0";document.getElementById("holidayTotalDays").value="0";document.getElementById("workedHrs").value="216 hours";toggleOtherHoliday();setComp("TB");renderCalendar()}
+    function storageKey(y,m){return `duty_cal_${y}_${String(m+1).padStart(2,"0")}`}
+    function loadMonthData(y,m){try{return JSON.parse(localStorage.getItem(storageKey(y,m))||"{}")}catch(_){return{}}}
+    function saveMonthData(y,m,data){try{localStorage.setItem(storageKey(y,m),JSON.stringify(data))}catch(_){}}
+    function selectBrush(s){brush=s;document.querySelectorAll(".pick-btn").forEach(b=>b.classList.toggle("active",b.dataset.shift===s))}
+    function changeMonth(delta){calMonth+=delta;if(calMonth<0){calMonth=11;calYear--}if(calMonth>11){calMonth=0;calYear++}document.getElementById("monthSelect").value=MONTHS[calMonth];document.getElementById("yearSelect").value=String(calYear);renderCalendar();calculate()}
+
+    function renderCalendar(){
+      document.getElementById("calTitle").textContent=`${MONTHS[calMonth]} ${calYear}`;
+      const grid=document.getElementById("calGrid");
+      grid.innerHTML="";
+      const firstDay=new Date(calYear,calMonth,1).getDay();
+      const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+      const data=loadMonthData(calYear,calMonth);
+      for(let i=0;i<firstDay;i++){const empty=document.createElement("div");empty.className="day-cell empty";grid.appendChild(empty)}
+      let workedHrs=0,holidayDays=0,tbDays=0;
+      const notes=[];
+      for(let d=1;d<=daysInMonth;d++){
+        const iso=`${calYear}-${String(calMonth+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        const officialName=getOfficialHoliday(calYear,calMonth,d);
+        const shift=data[d]||"";
+        const cell=document.createElement("div");
+        cell.className=`day-cell ${shift?"shift-"+shift:""}`;
+        cell.innerHTML=`${officialName?'<span class="star" title="'+officialName+'">★</span>':""}<span class="day-num">${d}</span><span class="day-shift">${shift}</span>`;
+        if(officialName)notes.push(`• ${iso}: ${officialName}`);
+        if(shift==="D"||shift==="N"||shift==="H")workedHrs+=12;
+        if(shift==="H")holidayDays++;
+        if(shift==="TB")tbDays++;
+        cell.onclick=()=>{const cur=loadMonthData(calYear,calMonth);if(cur[d]===brush)delete cur[d];else cur[d]=brush;saveMonthData(calYear,calMonth,cur);renderCalendar()};
+        grid.appendChild(cell);
+      }
+      document.getElementById("statWorkedHrs").textContent=`${workedHrs}h`;
+      document.getElementById("statHolidayDays").textContent=String(holidayDays);
+      document.getElementById("statTbDays").textContent=String(tbDays);
+      document.getElementById("holidayNotes").innerHTML=notes.length?`<strong>Official Holidays:</strong><br>${notes.join("<br>")}`:"No official annual holidays listed for this month.";
+    }
+
+    function syncCalendarToCalc(){const data=loadMonthData(calYear,calMonth);let workedHrs=0,holidayDays=0;Object.values(data).forEach(s=>{if(s==="D"||s==="N"||s==="H")workedHrs+=12;if(s==="H")holidayDays++});extraManual=false;document.getElementById("extraModePill").textContent="Auto-calculated";document.getElementById("monthSelect").value=MONTHS[calMonth];document.getElementById("yearSelect").value=String(calYear);document.getElementById("workedHrs").value=`${workedHrs} hours`;if(holidayDays>0){document.getElementById("holidaySelect").value="Other Holiday";document.getElementById("holidayWorkedDays").value=String(holidayDays);document.getElementById("holidayTotalDays").value=String(holidayDays);toggleOtherHoliday()}calculate();switchTab("calc");showToast("Synced to Calculator")}
+    function clearCurrentMonth(){saveMonthData(calYear,calMonth,{});renderCalendar();showToast("Month cleared")}
+    if("serviceWorker" in navigator&&location.protocol==="https:"){const swCode=`const CACHE="duty-calc-inline-dark-v8";self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(["./"])));self.skipWaiting()});self.addEventListener("fetch",e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))})`;const blob=new Blob([swCode],{type:"application/javascript"});navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{})}
+
+    populateYears();
+    loadSavedSalary();
+    document.getElementById("monthSelect").value=MONTHS[now.getMonth()];
+    toggleOtherHoliday();
+    updateCompPanels();
+    calculate();
+    renderCalendar();
+  </script>
+</body>
+</html>
