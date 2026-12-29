@@ -350,6 +350,8 @@
     const SALARY_STORAGE_KEY="duty_calc_basic_salary";
     const COPYRIGHT_NAME="ESSA FAROUN";
     const COPYRIGHT_ROLE="RN, BSN, ICU, Clinical Nursing";
+    const DB_NAME="duty_calc_db_v1";
+    const DB_STORE="calendars";
 
     const ANNUAL_HOLIDAYS_BY_YEAR = {
       2025: {
@@ -487,10 +489,11 @@
       extraManual=false;
       document.getElementById("extraModePill").textContent="Auto-calculated";
       renderCalendar();
+      hydrateCalendarFromDB();
       calculate();
     }
 
-    function switchTab(tab){const isCalc=tab==="calc";document.getElementById("viewCalc").classList.toggle("hidden",!isCalc);document.getElementById("viewCal").classList.toggle("hidden",isCalc);document.getElementById("tabCalc").classList.toggle("active",isCalc);document.getElementById("tabCal").classList.toggle("active",!isCalc);if(!isCalc)renderCalendar()}
+    function switchTab(tab){const isCalc=tab==="calc";document.getElementById("viewCalc").classList.toggle("hidden",!isCalc);document.getElementById("viewCal").classList.toggle("hidden",isCalc);document.getElementById("tabCalc").classList.toggle("active",isCalc);document.getElementById("tabCal").classList.toggle("active",!isCalc);if(!isCalc){renderCalendar();hydrateCalendarFromDB()}}
     function toggleOtherHoliday(){const val=document.getElementById("holidaySelect").value;document.getElementById("otherHolidayBox").classList.toggle("show",val==="Other Holiday");document.getElementById("holidayDaysBox").classList.toggle("show",val!=="None")}
     function onExtraManualInput(){extraManual=true;document.getElementById("extraModePill").textContent="Manual";calculate()}
 
@@ -585,10 +588,57 @@
 
     function resetCalc(){extraManual=false;calYear=now.getFullYear();calMonth=now.getMonth();document.getElementById("extraModePill").textContent="Auto-calculated";document.getElementById("monthSelect").value=MONTHS[now.getMonth()];document.getElementById("yearSelect").value=String(now.getFullYear());document.getElementById("holidaySelect").value="None";document.getElementById("otherHolidayText").value="";document.getElementById("holidayWorkedDays").value="0";document.getElementById("holidayTotalDays").value="0";document.getElementById("workedHrs").value="216 hours";toggleOtherHoliday();setComp("TB");renderCalendar()}
     function storageKey(y,m){return `duty_cal_${y}_${String(m+1).padStart(2,"0")}`}
-    function loadMonthData(y,m){try{return JSON.parse(localStorage.getItem(storageKey(y,m))||"{}")}catch(_){return{}}}
-    function saveMonthData(y,m,data){try{localStorage.setItem(storageKey(y,m),JSON.stringify(data))}catch(_){}}
+
+    function openCalendarDB(){
+      return new Promise((resolve,reject)=>{
+        if(!("indexedDB" in window))return reject(new Error("No IndexedDB"));
+        const req=indexedDB.open(DB_NAME,1);
+        req.onupgradeneeded=()=>{
+          const db=req.result;
+          if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE);
+        };
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error);
+      });
+    }
+
+    function loadMonthData(y,m){
+      const key=storageKey(y,m);
+      try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(_){return{}}
+    }
+
+    function saveMonthData(y,m,data){
+      const key=storageKey(y,m);
+      try{localStorage.setItem(key,JSON.stringify(data))}catch(_){}
+      openCalendarDB().then(db=>{
+        const tx=db.transaction(DB_STORE,"readwrite");
+        tx.objectStore(DB_STORE).put(data,key);
+      }).catch(()=>{});
+    }
+
+    function hydrateCalendarFromDB(){
+      const key=storageKey(calYear,calMonth);
+      openCalendarDB().then(db=>{
+        const tx=db.transaction(DB_STORE,"readonly");
+        const req=tx.objectStore(DB_STORE).get(key);
+        req.onsuccess=()=>{
+          const dbData=req.result;
+          if(dbData && typeof dbData==="object"){
+            try{localStorage.setItem(key,JSON.stringify(dbData))}catch(_){}
+            renderCalendar();
+          }
+        };
+      }).catch(()=>{});
+    }
+
+    function requestPersistentStorage(){
+      if(navigator.storage && navigator.storage.persist){
+        navigator.storage.persist().catch(()=>{});
+      }
+    }
+
     function selectBrush(s){brush=s;document.querySelectorAll(".pick-btn").forEach(b=>b.classList.toggle("active",b.dataset.shift===s))}
-    function changeMonth(delta){calMonth+=delta;if(calMonth<0){calMonth=11;calYear--}if(calMonth>11){calMonth=0;calYear++}document.getElementById("monthSelect").value=MONTHS[calMonth];document.getElementById("yearSelect").value=String(calYear);renderCalendar();calculate()}
+    function changeMonth(delta){calMonth+=delta;if(calMonth<0){calMonth=11;calYear--}if(calMonth>11){calMonth=0;calYear++}document.getElementById("monthSelect").value=MONTHS[calMonth];document.getElementById("yearSelect").value=String(calYear);renderCalendar();hydrateCalendarFromDB();calculate()}
 
     function renderCalendar(){
       document.getElementById("calTitle").textContent=`${MONTHS[calMonth]} ${calYear}`;
@@ -631,6 +681,8 @@
     updateCompPanels();
     calculate();
     renderCalendar();
+    requestPersistentStorage();
+    hydrateCalendarFromDB();
   </script>
 </body>
 </html>
